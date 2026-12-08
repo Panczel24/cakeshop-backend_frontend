@@ -5,6 +5,10 @@ export function CakeList() {
 
     type CakeType = "chocolate" | "strawberry" | "drummer"
 
+    interface ValidationError{
+        message:string[]
+    }
+
     interface Cake {
         id: number;
         name: string;
@@ -22,6 +26,9 @@ export function CakeList() {
     const [meret, setMeret] = useState(0)
     const [fajta, setFajta] = useState<CakeType>("chocolate")
     const [lactoseFree, setlactoseFree] = useState(true)
+
+    const [formError, setFormError] = useState("");
+    const [formSuccess, setFormSuccess] = useState("")
 
     const api = "http://localhost:3000/cakes";
 
@@ -56,6 +63,15 @@ export function CakeList() {
     // importáláshoz control+space
     async function adatFelvetel(e: SubmitEvent<HTMLFormElement>) {
         e.preventDefault();
+        setFormError("");
+        setFormSuccess("");
+
+        if(!name.trim()){
+            setFormError("A sütemény neve kötelező");
+            return;
+        }
+
+
 
         const newCake = {
             name: name,
@@ -71,6 +87,10 @@ export function CakeList() {
                 headers: { "Content-Type": "Application/json" },
                 body: JSON.stringify(newCake)
             })
+            if (response.status ===400) {
+                const hibauzenet : ValidationError = await response.json();
+                throw new Error(hibauzenet.message.join("; "))
+            }
             if (!response.ok) {
                 throw new Error("hiba a sütemény mentésekor")
             }
@@ -81,10 +101,12 @@ export function CakeList() {
             setMeret(0);
             setFajta("chocolate");
             setlactoseFree(false);
+            setFormSuccess("sikeres mentés")
 
 
         } catch (err) {
             console.log(err)
+            setFormError(err instanceof Error ? err.message : "ismeretlen hiba történet")
         }
 
 
@@ -124,6 +146,9 @@ export function CakeList() {
             </label>
             <button type="submit">stüi felvétele</button>
         </form>
+
+        {formError && <p>{formError}</p>}
+        {formSuccess && <p>{formSuccess}</p>}
 
         {cake.length === 0 ?
             (<p>nincs mehjeleníthető torta</p>)
